@@ -3,11 +3,6 @@ name: CI
 permissions:
   contents: read
 
-# 新提交自动取消旧的排队/运行中任务，避免重复排队
-concurrency:
-  group: junshan-iina-build
-  cancel-in-progress: true
-
 on:
   push:
       branches: [develop]
