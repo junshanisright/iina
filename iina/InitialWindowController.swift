@@ -14,6 +14,7 @@ fileprivate extension NSUserInterfaceItemIdentifier {
   static let openFile = NSUserInterfaceItemIdentifier("openFile")
   static let openURL = NSUserInterfaceItemIdentifier("openURL")
   static let recentFile = NSUserInterfaceItemIdentifier("recentFile")
+  static let libraryFile = NSUserInterfaceItemIdentifier("libraryFile")
 }
 
 fileprivate class GrayHighlightRowView: NSTableRowView {
@@ -39,6 +40,25 @@ class InitialWindowController: NSWindowController {
   var lastFileNameLabel: NSTextField!
   var lastPositionLabel: NSTextField!
   var recentFilesTableTopConstraint: NSLayoutConstraint!
+
+  // 君山影音：启动视频管理界面（视频库）
+  var libraryTableView: NSTableView!
+  var libraryCountLabel: NSTextField!
+  var libraryHintLabel: NSTextField!
+  private var libraryVideos: [(url: URL, size: Int64, date: Date)] = []
+  private var libraryScanToken = 0
+  private let libraryScanQueue = DispatchQueue(label: "com.junshan.videoLibraryScan", qos: .userInitiated)
+  var libraryHeaderTopConstraint: NSLayoutConstraint!
+  static let libraryFoldersKey = "junshanVideoLibraryFolders"
+  static let videoFileExtensions: Set<String> = [
+    "mkv", "mp4", "avi", "mov", "wmv", "ts", "m2ts", "mts", "flv", "webm",
+    "m4v", "mpg", "mpeg", "rmvb", "rm", "3gp", "vob", "ogv", "divx", "f4v",
+  ]
+  private static let libraryDateFormatter: DateFormatter = {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+  }()
 
   private let observedPrefKeys: [Preference.Key] = [.themeMaterial]
   private var currentlyHoveredRow: GrayHighlightRowView?
@@ -83,7 +103,7 @@ class InitialWindowController: NSWindowController {
     let paddingH = CGFloat(30)
 
     let window = CommonWindow(
-      contentRect: NSRect(x: 0, y: 0, width: 560, height: 440),
+      contentRect: NSRect(x: 0, y: 0, width: 780, height: 620),
       styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
       backing: .buffered,
       defer: false
@@ -180,6 +200,73 @@ class InitialWindowController: NSWindowController {
     mainView.addSubview(lastFileContainerView)
     lastFileContainerView.spacing(.top(16), to: header).padding(.horizontal(paddingH))
 
+    // ---- 视频库（君山影音 · 视频管理界面主区域）----
+
+    let libraryTitle = NSTextField(labelWithString: "视频库")
+    libraryTitle.font = .systemFont(ofSize: 14, weight: .semibold)
+    self.libraryCountLabel = NSTextField(labelWithString: "正在扫描…")
+    libraryCountLabel.textColor = .secondaryLabelColor
+    libraryCountLabel.font = .systemFont(ofSize: 11)
+
+    let chooseFolderButton = NSButton()
+    chooseFolderButton.isBordered = false
+    chooseFolderButton.image = .sf("folder.badge.plus", "folder") ?? NSImage(named: "folder")!
+    chooseFolderButton.target = self
+    chooseFolderButton.action = #selector(chooseLibraryFolder(_:))
+    chooseFolderButton.toolTip = "选择视频文件夹"
+
+    let refreshButton = NSButton()
+    refreshButton.isBordered = false
+    refreshButton.image = .sf("arrow.clockwise")
+    refreshButton.target = self
+    refreshButton.action = #selector(refreshLibrary(_:))
+    refreshButton.toolTip = "重新扫描"
+
+    let libraryHeader = ui.hStack(spacing: 8,
+                                  libraryTitle, libraryCountLabel,
+                                  ui.flexibleSpace(),
+                                  chooseFolderButton, refreshButton)
+    mainView.addSubview(libraryHeader)
+    self.libraryHeaderTopConstraint = libraryHeader.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 24)
+    libraryHeaderTopConstraint.isActive = true
+    libraryHeader.padding(.leading(paddingH), .trailing(paddingH))
+
+    self.libraryTableView = NSTableView()
+    libraryTableView.headerView = nil
+    libraryTableView.backgroundColor = .clear
+    libraryTableView.rowHeight = 30
+    libraryTableView.style = .plain
+    libraryTableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
+    libraryTableView.addTableColumn(NSTableColumn(identifier: .libraryFile))
+    let libraryScroll = NSScrollView()
+    libraryScroll.translatesAutoresizingMaskIntoConstraints = false
+    libraryScroll.drawsBackground = false
+    libraryScroll.hasVerticalScroller = true
+    libraryScroll.autohidesScrollers = true
+    libraryScroll.documentView = libraryTableView
+    mainView.addSubview(libraryScroll)
+    libraryScroll.topAnchor.constraint(equalTo: libraryHeader.bottomAnchor, constant: 8).isActive = true
+    libraryScroll.padding(.horizontal(paddingH - 6))
+
+    self.libraryHintLabel = NSTextField(labelWithString: "暂无视频 · 点击右上角文件夹图标添加视频文件夹")
+    libraryHintLabel.textColor = .secondaryLabelColor
+    libraryHintLabel.font = .systemFont(ofSize: 12)
+    libraryHintLabel.translatesAutoresizingMaskIntoConstraints = false
+    libraryHintLabel.isHidden = true
+    mainView.addSubview(libraryHintLabel)
+    libraryHintLabel.topAnchor.constraint(equalTo: libraryScroll.topAnchor, constant: 40).isActive = true
+    libraryHintLabel.centerXAnchor.constraint(equalTo: libraryScroll.centerXAnchor).isActive = true
+
+    // ---- 最近播放 ----
+
+    let recentTitle = NSTextField(labelWithString: "最近播放")
+    recentTitle.font = .systemFont(ofSize: 12, weight: .medium)
+    recentTitle.textColor = .secondaryLabelColor
+    recentTitle.translatesAutoresizingMaskIntoConstraints = false
+    mainView.addSubview(recentTitle)
+    recentTitle.topAnchor.constraint(equalTo: libraryScroll.bottomAnchor, constant: 14).isActive = true
+    recentTitle.padding(.leading(paddingH), .trailing(paddingH))
+
     // table
 
     self.recentFilesTableView = NSTableView()
@@ -197,9 +284,9 @@ class InitialWindowController: NSWindowController {
     scrollView.documentView = recentFilesTableView
 
     mainView.addSubview(scrollView)
-    self.recentFilesTableTopConstraint = scrollView.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 24)
-    recentFilesTableTopConstraint.isActive = true
-    scrollView.padding(.bottom(24), .horizontal(paddingH - 6))
+    scrollView.topAnchor.constraint(equalTo: recentTitle.bottomAnchor, constant: 6).isActive = true
+    scrollView.heightAnchor.constraint(equalToConstant: 110).isActive = true
+    scrollView.padding(.bottom(20), .horizontal(paddingH - 6))
 
     self.window = window
     // make the content view the first responder, so key events are received by keyDown()
@@ -229,6 +316,9 @@ class InitialWindowController: NSWindowController {
     recentFilesTableView.delegate = self
     recentFilesTableView.dataSource = self
     recentFilesTableView.action = #selector(self.onTableClicked)
+    libraryTableView.delegate = self
+    libraryTableView.dataSource = self
+    libraryTableView.action = #selector(self.onLibraryClicked)
     setMaterial(Preference.enum(for: .themeMaterial))
     observedPrefKeys.forEach { key in
       UserDefaults.standard.addObserver(self, forKeyPath: key.rawValue, options: .new, context: nil)
@@ -317,11 +407,11 @@ class InitialWindowController: NSWindowController {
       lastFileNameLabel.stringValue = lastFile.lastPathComponent
       let lastPosition = Preference.double(for: .iinaLastPlayedFilePosition)
       lastPositionLabel.stringValue = VideoTime(lastPosition).stringRepresentation
-      recentFilesTableTopConstraint.constant = 42 + 18
+      libraryHeaderTopConstraint.constant = 42 + 18
     } else {
       lastPlaybackURL = nil
       lastFileContainerView.isHidden = true
-      recentFilesTableTopConstraint.constant = 42
+      libraryHeaderTopConstraint.constant = 42
     }
   }
 
@@ -330,6 +420,7 @@ class InitialWindowController: NSWindowController {
     loadLastPlaybackInfo()
     recentDocuments = makeRecentDocumentsList()
     recentFilesTableView.reloadData()
+    scanLibrary()
 
     if Logger.isEmitting(.verbose) {
       let last = lastPlaybackURL.flatMap { $0.resolvingSymlinksInPath().path } ?? "<none>"
@@ -348,6 +439,67 @@ class InitialWindowController: NSWindowController {
       recentFilesTableView.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
     }
   }
+
+  // MARK: - 视频库（君山影音）
+
+  private func scanLibrary() {
+    let folders = UserDefaults.standard.stringArray(forKey: Self.libraryFoldersKey) ?? ["/Volumes/外接硬盘/万能视频下载器"]
+    libraryScanToken += 1
+    let token = libraryScanToken
+    libraryCountLabel.stringValue = "正在扫描…"
+    libraryScanQueue.async { [weak self] in
+      let fm = FileManager.default
+      var found: [(url: URL, size: Int64, date: Date)] = []
+      for folder in folders {
+        let baseURL = URL(fileURLWithPath: (folder as NSString).expandingTildeInPath)
+        guard let enumerator = fm.enumerator(at: baseURL,
+            includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey],
+            options: [.skipsHiddenFiles, .skipsPackageDescendants]) else { continue }
+        for case let url as URL in enumerator {
+          guard Self.videoFileExtensions.contains(url.pathExtension.lowercased()) else { continue }
+          let values = try? url.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+          found.append((url,
+                        Int64(values?.fileSize ?? 0),
+                        values?.contentModificationDate ?? .distantPast))
+        }
+      }
+      found.sort { $0.date > $1.date }
+      DispatchQueue.main.async {
+        guard let self, token == self.libraryScanToken, self.loaded else { return }
+        self.libraryVideos = found
+        self.libraryCountLabel.stringValue = "\(found.count) 个视频"
+        self.libraryHintLabel.isHidden = !found.isEmpty
+        self.libraryTableView.reloadData()
+      }
+    }
+  }
+
+  @objc private func chooseLibraryFolder(_ sender: NSButton) {
+    guard let win = window else { return }
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.allowsMultipleSelection = true
+    panel.message = "选择包含视频的文件夹"
+    panel.beginSheetModal(for: win) { [weak self] response in
+      guard response == .OK, let self, !panel.urls.isEmpty else { return }
+      UserDefaults.standard.set(panel.urls.map { $0.path }, forKey: Self.libraryFoldersKey)
+      self.scanLibrary()
+    }
+  }
+
+  @objc private func refreshLibrary(_ sender: NSButton) {
+    scanLibrary()
+  }
+
+  @objc private func onLibraryClicked() {
+    openLibraryItem(libraryTableView.clickedRow)
+  }
+
+  private func openLibraryItem(_ rowIndex: Int) {
+    guard rowIndex >= 0, rowIndex < libraryVideos.count else { return }
+    player.openURL(libraryVideos[rowIndex].url)
+  }
 }
 
 extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
@@ -358,11 +510,58 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
   }
 
   func numberOfRows(in tableView: NSTableView) -> Int {
+    if tableView === libraryTableView { return libraryVideos.count }
     return recentDocuments.count
   }
 
   func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
     let cell: NSTableCellView
+    if tableView === libraryTableView {
+      // 视频库行：图标 + 文件名 + 大小 + 修改日期
+      let entry = libraryVideos[row]
+      if let reusableCell = tableView.makeView(withIdentifier: .libraryFile, owner: self) as? NSTableCellView {
+        cell = reusableCell
+      } else {
+        cell = NSTableCellView()
+        cell.identifier = .libraryFile
+        let icon = ui.image(nil, size: 16)
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        let label = NSTextField(labelWithString: "")
+        label.translatesAutoresizingMaskIntoConstraints = false
+        label.lineBreakMode = .byTruncatingMiddle
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let sizeLabel = NSTextField(labelWithString: "")
+        sizeLabel.translatesAutoresizingMaskIntoConstraints = false
+        sizeLabel.textColor = .secondaryLabelColor
+        sizeLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        let dateLabel = NSTextField(labelWithString: "")
+        dateLabel.translatesAutoresizingMaskIntoConstraints = false
+        dateLabel.textColor = .secondaryLabelColor
+        dateLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        cell.imageView = icon
+        cell.textField = label
+        cell.addSubview(icon)
+        cell.addSubview(label)
+        cell.addSubview(sizeLabel)
+        cell.addSubview(dateLabel)
+        icon.padding(.leading(8))
+        icon.center(.y)
+        label.spacing(.leading(6), to: icon)
+        label.center(.y)
+        dateLabel.padding(.trailing(10))
+        dateLabel.center(.y)
+        sizeLabel.spacing(.trailing(12), to: dateLabel)
+        sizeLabel.center(.y)
+      }
+      cell.imageView?.image = NSWorkspace.shared.icon(forFile: entry.url.path)
+      cell.textField?.stringValue = entry.url.lastPathComponent
+      let labels = cell.subviews.compactMap { $0 as? NSTextField }.filter { $0 !== cell.textField }
+      if labels.count >= 2 {
+        labels[0].stringValue = ByteCountFormatter.string(fromByteCount: entry.size, countStyle: .file)
+        labels[1].stringValue = Self.libraryDateFormatter.string(from: entry.date)
+      }
+      return cell
+    }
     if let reusableCell = tableView.makeView(withIdentifier: .recentFile, owner: self) as? NSTableCellView {
       cell = reusableCell
     } else {
@@ -405,7 +604,10 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
     let keyChar = KeyCodeHelper.keyMap[event.keyCode]?.0
     switch keyChar {
       case "ENTER", "KP_ENTER":  // RETURN or (keypad ENTER)
-        if recentFilesTableView.selectedRow >= 0 {
+        if libraryTableView.selectedRow >= 0 {
+          // 君山影音：视频库中回车直接播放选中视频
+          openLibraryItem(libraryTableView.selectedRow)
+        } else if recentFilesTableView.selectedRow >= 0 {
           // If user selected a row in the table using the keyboard, use that
           openRecentItemFromTable(recentFilesTableView.selectedRow)
         } else if let lastURL = lastPlaybackURL {

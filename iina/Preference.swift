@@ -401,7 +401,7 @@ struct Preference {
     case playlist = 1
     case seek = 2
 
-    static var defaultValue = ArrowButtonAction.speed
+    static var defaultValue = ArrowButtonAction.playlist
 
     init?(key: Key) {
       self.init(rawValue: Preference.integer(for: key))
@@ -1058,7 +1058,7 @@ struct Preference {
     .controlBarStickToCenter: true,
     .controlBarAutoHideTimeout: Float(2.5),
     .enableControlBarAutoHide: true,
-    .controlBarToolbarButtons: [ToolBarButton.plugins.rawValue, ToolBarButton.pip.rawValue, ToolBarButton.playlist.rawValue, ToolBarButton.settings.rawValue],
+    .controlBarToolbarButtons: [ToolBarButton.subTrack.rawValue, ToolBarButton.plugins.rawValue, ToolBarButton.pip.rawValue, ToolBarButton.playlist.rawValue, ToolBarButton.settings.rawValue],
     .oscPosition: OSCPosition.floating.rawValue,
     .disablePlaySliderScrolling: false,
     .disableVolumeSliderScrolling: false,
