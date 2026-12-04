@@ -358,7 +358,7 @@ class OpenSub {
             return
           }
           // 君山影音：按「首选字幕语言」顺序排序，中文优先
-          let preference = languages.enumerated().reduce(
+          let preference = self.languages.enumerated().reduce(
             into: [String: Int]()
           ) { mapping, pair in
             let base = pair.element.components(separatedBy: "-").first ?? ""
