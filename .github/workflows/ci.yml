@@ -43,12 +43,17 @@ jobs:
       - name: Extract compile errors
         if: failure()
         run: |
-          grep -E "^[^ ]+\.swift:[0-9]+:[0-9]+: error:|^error:" build.log | sort -u | head -40 > errors.txt
-          echo "===== 编译错误（去重后最多 40 条）====="
+          # 宽泛匹配所有 error 行（不要求行首，因 xcodebuild 输出常带缩进）
+          grep -i "error:" build.log | sort -u | head -30 > errors.txt
+          echo "===== 编译错误（grep 匹配）====="
           cat errors.txt
           while IFS= read -r line; do
-            echo "::error::${line:0:300}"
+            echo "::error::ERR ${line:0:280}"
           done < errors.txt
+          # 兜底：把 build.log 最后 60 行也输出成 annotation，确保任何格式都能看到
+          tail -60 build.log | grep -v '^$' | while IFS= read -r line; do
+            echo "::error::TAIL ${line:0:280}"
+          done
 
       - name: Create DMG
         run: |
