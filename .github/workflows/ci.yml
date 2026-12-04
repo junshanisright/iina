@@ -27,9 +27,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }}
+        run: |
+          set -o pipefail
+          xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }} 2>&1 | tee build.log
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
+
+      # 君山影音：编译失败时把 Swift 错误提取成 GitHub annotation，
+      # 这样无需登录就能通过 check-runs annotations API 读取失败详情
+      - name: Extract compile errors
+        if: failure()
+        run: |
+          grep -E "^[^ ]+\.swift:[0-9]+:[0-9]+: error:|^error:" build.log | sort -u | head -40 > errors.txt
+          echo "===== 编译错误（去重后最多 40 条）====="
+          cat errors.txt
+          while IFS= read -r line; do
+            echo "::error::${line:0:300}"
+          done < errors.txt
 
       - name: Create DMG
         run: |
