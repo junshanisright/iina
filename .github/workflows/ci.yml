@@ -54,13 +54,16 @@ jobs:
         run: |
           dmg_dir="$(mktemp -d)"
           trap 'rm -rf "$dmg_dir"' EXIT
-          ditto Build/Products/Nightly/IINA.app "$dmg_dir/IINA.app"
+          # 君山影音：PRODUCT_NAME 是中文，自动探测产物 app 名
+          APP=$(ls -d Build/Products/Nightly/*.app | head -1)
+          echo "打包应用: $APP"
+          ditto "$APP" "$dmg_dir/$(basename "$APP")"
           ln -s /Applications "$dmg_dir/Applications"
-          hdiutil create -volname "IINA Nightly" -srcfolder "$dmg_dir" -ov -format UDZO IINA.dmg
+          hdiutil create -volname "君山影音" -srcfolder "$dmg_dir" -ov -format UDZO JunshanIINA.dmg
 
       - name: Save artifacts
         uses: actions/upload-artifact@v7
         with:
-          name: IINA
-          path: IINA.dmg
+          name: JunshanIINA
+          path: JunshanIINA.dmg
           archive: false
