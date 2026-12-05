@@ -57,6 +57,8 @@ jobs:
           # 君山影音：PRODUCT_NAME 是中文，自动探测产物 app 名
           APP=$(ls -d Build/Products/Nightly/*.app | head -1)
           echo "打包应用: $APP"
+          # 君山影音：ad-hoc 重签名，确保用户下载后能直接打开（无开发者证书时必需）
+          codesign --force --deep --sign - "$APP" || true
           ditto "$APP" "$dmg_dir/$(basename "$APP")"
           ln -s /Applications "$dmg_dir/Applications"
           hdiutil create -volname "君山影音" -srcfolder "$dmg_dir" -ov -format UDZO JunshanIINA.dmg
