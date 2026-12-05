@@ -1,7 +1,7 @@
 name: CI
 
 permissions:
-  contents: read
+  contents: write
 
 on:
   push:
@@ -67,3 +67,11 @@ jobs:
           name: JunshanIINA
           path: JunshanIINA.dmg
           archive: false
+
+      # 君山影音：发布到 Release，方便直接下载（无需 GitHub 登录）
+      - name: Publish Release
+        run: |
+          gh release delete latest-junshan -y 2>/dev/null || true
+          gh release create latest-junshan JunshanIINA.dmg \
+            --title "君山影音 最新版" \
+            --notes "IINA v1.5.2 君山定制版：视频管理界面、字幕中文优先、上一部/下一部按钮、字幕按钮"
