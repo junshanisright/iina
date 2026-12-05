@@ -99,8 +99,13 @@ class InitialWindowController: NSWindowController {
     super.showWindow(sender)
   }
 
+  private func junshanDiagFile(_ msg: String) {
+    let line = "\(Date()) \(msg)\n"
+    if let f = fopen("/tmp/junshan_diag.txt", "a") { fputs(line, f); fclose(f) }
+  }
+
   private func createWindow() {
-    NSLog("[JUNSHAN-DIAG] createWindow START")
+    junshanDiagFile("createWindow START")
     let paddingH = CGFloat(30)
 
     let window = CommonWindow(
@@ -297,7 +302,7 @@ class InitialWindowController: NSWindowController {
     window.makeFirstResponder(nil)
 
     loaded = true
-    NSLog("[JUNSHAN-DIAG] createWindow END")
+    junshanDiagFile("createWindow END")
     appIcon.unregisterDraggedTypes()
     contentView.registerForDraggedTypes([.nsFilenames, .nsURL, .string])
 

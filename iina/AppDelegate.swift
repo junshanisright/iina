@@ -402,8 +402,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     fileMenu.addItem(root)
   }
 
+  /// 君山影音：诊断日志写入文件（系统日志被沙箱挡住时用）
+  func junshanDiag(_ msg: String) {
+    let line = "\(Date()) \(msg)\n"
+    if let f = fopen("/tmp/junshan_diag.txt", "a") {
+      fputs(line, f)
+      fclose(f)
+    }
+  }
+
   func applicationDidFinishLaunching(_ aNotification: Notification) {
-    NSLog("[JUNSHAN-DIAG] applicationDidFinishLaunching START")
+    junshanDiag("applicationDidFinishLaunching START")
     Logger.log("App launched")
 
     if !isReady {
@@ -421,7 +430,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
     NSWindow.allowsAutomaticWindowTabbing = false
 
     // 君山影音：启动即扫描本机视频，并生成原生文件列表菜单
-    rebuildLocalMediaMenu()
+    // 诊断中：暂时禁用，排查启动无窗口问题
+    // rebuildLocalMediaMenu()
 
     JavascriptPlugin.loadGlobalInstances()
 
@@ -492,14 +502,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
   /** Show welcome window if `application(_:openFile:)` wasn't called, i.e. launched normally. */
   @objc
   func checkForShowingInitialWindow() {
-    NSLog("[JUNSHAN-DIAG] checkForShowingInitialWindow openFileCalled=\(openFileCalled)")
+    junshanDiag("checkForShowingInitialWindow openFileCalled=\(openFileCalled)")
     if !openFileCalled {
       showWelcomeWindow()
     }
   }
 
   private func showWelcomeWindow(checkingForUpdatedData: Bool = false) {
-    NSLog("[JUNSHAN-DIAG] showWelcomeWindow ENTER")
+    junshanDiag("showWelcomeWindow ENTER")
     let actionRawValue = Preference.integer(for: .actionAfterLaunch)
     let action: Preference.ActionAfterLaunch = Preference.ActionAfterLaunch(rawValue: actionRawValue) ?? .welcomeWindow
     switch action {
