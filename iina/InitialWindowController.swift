@@ -100,6 +100,7 @@ class InitialWindowController: NSWindowController {
   }
 
   private func createWindow() {
+    NSLog("[JUNSHAN-DIAG] createWindow START")
     let paddingH = CGFloat(30)
 
     let window = CommonWindow(
@@ -296,6 +297,7 @@ class InitialWindowController: NSWindowController {
     window.makeFirstResponder(nil)
 
     loaded = true
+    NSLog("[JUNSHAN-DIAG] createWindow END")
     appIcon.unregisterDraggedTypes()
     contentView.registerForDraggedTypes([.nsFilenames, .nsURL, .string])
 

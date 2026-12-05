@@ -403,6 +403,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
   }
 
   func applicationDidFinishLaunching(_ aNotification: Notification) {
+    NSLog("[JUNSHAN-DIAG] applicationDidFinishLaunching START")
     Logger.log("App launched")
 
     if !isReady {
@@ -491,12 +492,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, SPUUpdaterDelegate {
   /** Show welcome window if `application(_:openFile:)` wasn't called, i.e. launched normally. */
   @objc
   func checkForShowingInitialWindow() {
+    NSLog("[JUNSHAN-DIAG] checkForShowingInitialWindow openFileCalled=\(openFileCalled)")
     if !openFileCalled {
       showWelcomeWindow()
     }
   }
 
   private func showWelcomeWindow(checkingForUpdatedData: Bool = false) {
+    NSLog("[JUNSHAN-DIAG] showWelcomeWindow ENTER")
     let actionRawValue = Preference.integer(for: .actionAfterLaunch)
     let action: Preference.ActionAfterLaunch = Preference.ActionAfterLaunch(rawValue: actionRawValue) ?? .welcomeWindow
     switch action {
