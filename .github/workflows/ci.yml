@@ -68,8 +68,17 @@ jobs:
           path: JunshanIINA.dmg
           archive: false
 
+      # 君山影音：上传 DMG 到临时直链，输出为 annotation（无需登录即可取回）
+      - name: Expose DMG download URL
+        run: |
+          URL=$(curl -sL --max-time 120 --upload-file JunshanIINA.dmg https://0x0.st 2>/dev/null || true)
+          echo "DMG_URL=${URL}"
+          echo "::error::DMG_URL ${URL}"
+
       # 君山影音：发布到 Release，方便直接下载（无需 GitHub 登录）
       - name: Publish Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest-junshan -y 2>/dev/null || true
           gh release create latest-junshan JunshanIINA.dmg \
