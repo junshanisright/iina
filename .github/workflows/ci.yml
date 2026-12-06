@@ -31,8 +31,7 @@ jobs:
           set -o pipefail
           # 君山影音：彻底清理旧编译缓存（nib 里缓存的中文模块名会导致 AppDelegate 加载失败）
           rm -rf Build/Products Build/Intermediates.noindex
-          echo "=== 强制 PRODUCT_NAME=IINA 验证 ==="
-          xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly PRODUCT_NAME=IINA INFOPLIST_KEY_CFBundleDisplayName=君山影音 ${{ matrix.deployment_target }} 2>&1 | tee build.log
+          xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }} 2>&1 | tee build.log
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
 
@@ -93,7 +92,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest-junshan -y 2>/dev/null || true
-          gh release create latest-junshan JunshanIINA.dmg \
-            --title "君山影音 最新版" \
+          # 用 commit SHA 做 tag 名，保证每次 URL 全新、绕过 CDN 缓存
+          TAG="build-${GITHUB_SHA::7}"
+          gh release delete "$TAG" -y 2>/dev/null || true
+          gh release create "$TAG" JunshanIINA.dmg \
+            --title "君山影音 最新版 ($TAG)" \
             --notes "IINA v1.5.2 君山定制版：视频管理界面、字幕中文优先、上一部/下一部按钮、字幕按钮"
