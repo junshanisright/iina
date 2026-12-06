@@ -7,6 +7,7 @@
 //
 
 import Cocoa
+import QuickLookThumbnailing
 
 fileprivate let ui = UIHelper(scope: "initial")
 
@@ -46,6 +47,10 @@ class InitialWindowController: NSWindowController {
   var libraryCountLabel: NSTextField!
   var libraryHintLabel: NSTextField!
   private var libraryVideos: [(url: URL, size: Int64, date: Date)] = []
+  /// 君山影音：视频封面缩略图缓存（URL → 图片）
+  private var libraryThumbnails: [URL: NSImage] = [:]
+  /// 君山影音：已请求过缩略图的视频（避免重复请求）
+  private var libraryThumbnailRequested: Set<URL> = []
   private var libraryScanToken = 0
   private let libraryScanQueue = DispatchQueue(label: "com.junshan.videoLibraryScan", qos: .userInitiated)
   var libraryHeaderTopConstraint: NSLayoutConstraint!
@@ -240,7 +245,7 @@ class InitialWindowController: NSWindowController {
     self.libraryTableView = NSTableView()
     libraryTableView.headerView = nil
     libraryTableView.backgroundColor = .clear
-    libraryTableView.rowHeight = 30
+    libraryTableView.rowHeight = 52
     libraryTableView.style = .plain
     libraryTableView.columnAutoresizingStyle = .lastColumnOnlyAutoresizingStyle
     libraryTableView.addTableColumn(NSTableColumn(identifier: .libraryFile))
@@ -521,6 +526,26 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
     return recentDocuments.count
   }
 
+  /// 君山影音：异步生成视频封面缩略图（Quick Look，不依赖播放）
+  private func requestLibraryThumbnail(for url: URL, row: Int) {
+    guard !libraryThumbnailRequested.contains(url) else { return }
+    libraryThumbnailRequested.insert(url)
+    let size = CGSize(width: 96, height: 60)
+    let request = QLThumbnailGenerator.Request(fileAt: url, size: size, scale: 2,
+                                               representationTypes: .lowQualityThumbnail)
+    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] thumbnail, _ in
+      guard let self, let image = thumbnail?.nsImage else { return }
+      DispatchQueue.main.async {
+        self.libraryThumbnails[url] = image
+        // 只刷新仍显示该视频的行
+        if let rowIndex = self.libraryVideos.firstIndex(where: { $0.url == url }) {
+          self.libraryTableView.reloadData(forRowIndexes: IndexSet(integer: rowIndex),
+                                           columnIndexes: IndexSet(integer: 0))
+        }
+      }
+    }
+  }
+
   func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
     let cell: NSTableCellView
     if tableView === libraryTableView {
@@ -531,8 +556,16 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
       } else {
         cell = NSTableCellView()
         cell.identifier = .libraryFile
-        let icon = ui.image(nil, size: 16)
+        let icon = NSImageView()
         icon.translatesAutoresizingMaskIntoConstraints = false
+        icon.imageScaling = .scaleProportionallyUpOrDown
+        icon.wantsLayer = true
+        icon.layer?.cornerRadius = 3
+        icon.layer?.masksToBounds = true
+        NSLayoutConstraint.activate([
+          icon.widthAnchor.constraint(equalToConstant: 48),
+          icon.heightAnchor.constraint(equalToConstant: 30)
+        ])
         let label = NSTextField(labelWithString: "")
         label.translatesAutoresizingMaskIntoConstraints = false
         label.lineBreakMode = .byTruncatingMiddle
@@ -560,7 +593,13 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
         sizeLabel.spacing(.trailing(12), to: dateLabel)
         sizeLabel.center(.y)
       }
-      cell.imageView?.image = NSWorkspace.shared.icon(forFile: entry.url.path)
+      // 君山影音：优先显示视频封面缩略图，没有则显示文件图标并异步生成
+      if let thumb = libraryThumbnails[entry.url] {
+        cell.imageView?.image = thumb
+      } else {
+        cell.imageView?.image = NSWorkspace.shared.icon(forFile: entry.url.path)
+        requestLibraryThumbnail(for: entry.url, row: row)
+      }
       cell.textField?.stringValue = entry.url.lastPathComponent
       let labels = cell.subviews.compactMap { $0 as? NSTextField }.filter { $0 !== cell.textField }
       if labels.count >= 2 {
