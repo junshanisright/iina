@@ -1020,7 +1020,7 @@ class MainWindowController: PlayerWindowController {
       oscTopMainView.setClippingResistancePriority(.defaultLow, for: .horizontal)
       oscTopMainView.setVisibilityPriority(.mustHold, for: oscSliderView)
       oscTopMainView.setVisibilityPriority(.detachEarly, for: oscVolumeView)
-      oscTopMainView.setVisibilityPriority(.detachEarlier, for: oscToolbarView)
+      oscTopMainView.setVisibilityPriority(.detachOnlyIfNecessary, for: oscToolbarView)
     case .bottom:
       oscBottomView.isHidden = false
       let oscBottomMainView = oscBottomView.oscView!
@@ -1034,7 +1034,7 @@ class MainWindowController: PlayerWindowController {
       oscBottomMainView.setClippingResistancePriority(.defaultLow, for: .horizontal)
       oscBottomMainView.setVisibilityPriority(.mustHold, for: oscSliderView)
       oscBottomMainView.setVisibilityPriority(.detachEarly, for: oscVolumeView)
-      oscBottomMainView.setVisibilityPriority(.detachEarlier, for: oscToolbarView)
+      oscBottomMainView.setVisibilityPriority(.detachOnlyIfNecessary, for: oscToolbarView)
     }
 
     oscPlayControlMiddleView.spacing = isFloating ? 24: 16
