@@ -29,6 +29,8 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
+          # 君山影音：清理旧的中文名产物，避免打包时抓到缓存里的旧 app
+          rm -rf Build/Products/Nightly/君山影音.app
           xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }} 2>&1 | tee build.log
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
@@ -54,8 +56,9 @@ jobs:
         run: |
           dmg_dir="$(mktemp -d)"
           trap 'rm -rf "$dmg_dir"' EXIT
-          # 君山影音：PRODUCT_NAME 是中文，自动探测产物 app 名
-          APP=$(ls -d Build/Products/Nightly/*.app | head -1)
+          # 君山影音：必须明确用 IINA.app（derivedData 增量缓存里可能残留旧的中文名产物）
+          APP=Build/Products/Nightly/IINA.app
+          if [ ! -d "$APP" ]; then echo "ERROR: $APP 不存在"; ls -d Build/Products/Nightly/*.app; exit 1; fi
           echo "打包应用: $APP"
           # 君山影音：ad-hoc 重签名，确保用户下载后能直接打开（无开发者证书时必需）
           codesign --force --deep --sign - "$APP" || true
