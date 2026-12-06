@@ -33,11 +33,6 @@ class SideBarContainer: TranslucentView {
     super.setStyle(newStyle, force: force)
 
     if let container = container as? NSVisualEffectView {
-      // 君山影音：侧边栏改为完全不透明实底，彻底与视频画面分开，不透视后面的视频
-      container.blendingMode = .withinWindow
-      container.material = .windowBackground
-      container.wantsLayer = true
-      container.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
       leadingBorder = NSBox()
       leadingBorder.translatesAutoresizingMaskIntoConstraints = false
       leadingBorder.boxType = .separator

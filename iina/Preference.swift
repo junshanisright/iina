@@ -1128,8 +1128,9 @@ struct Preference {
     .disableAnimations: false,
     .unlockWindowAspectRatio: false,
     .compactUI: false,
-    .edgeToEdgeVideo: true,
-    .dockedControlBarAndTitlebar: false,
+    // 君山影音：视频不铺满窗口 + 停靠控制栏，让播放列表侧边栏占据独立空间、把视频挤到右边，两者不重叠
+    .edgeToEdgeVideo: false,
+    .dockedControlBarAndTitlebar: true,
 
     .sidebarSettingsDisplayAtLeading: false,
     .sidebarPlaylistDisplayAtLeading: true,
