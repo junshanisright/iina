@@ -11,6 +11,9 @@ fileprivate extension LayoutValue {
   static let oscPaddingBottom = LayoutValue(8, 5)
 }
 
+// 君山影音：浮动控制条固定位置，禁止鼠标拖动（外观和默认位置不变）
+fileprivate let isOSCDraggable = false
+
 
 class OSCFloatingView: TranslucentView {
   private let width: CGFloat = 460
@@ -128,6 +131,8 @@ class OSCFloatingView: TranslucentView {
   }
 
   override func mouseDown(with event: NSEvent) {
+    // 君山影音：浮动控制条保持外观和位置，但禁止拖动
+    guard isOSCDraggable else { super.mouseDown(with: event); return }
     mousePosRelatedToView = NSEvent.mouseLocation
     mousePosRelatedToView!.x -= frame.origin.x
     mousePosRelatedToView!.y -= frame.origin.y
@@ -136,6 +141,8 @@ class OSCFloatingView: TranslucentView {
   }
 
   override func mouseDragged(with event: NSEvent) {
+    // 君山影音：禁止拖动浮动控制条
+    guard isOSCDraggable else { return }
     guard let mousePos = mousePosRelatedToView else { return }
     let windowFrame = mainWindow.videoViewContainer.frame
     let currentLocation = NSEvent.mouseLocation
