@@ -511,12 +511,21 @@ class InitialWindowController: NSWindowController {
   private func openLibraryItem(_ rowIndex: Int) {
     guard rowIndex >= 0, rowIndex < libraryVideos.count else { return }
     let selected = libraryVideos[rowIndex].url
-    // 君山影音：把同文件夹的所有视频一起加载进播放列表，选中的排第一个。
-    // 这样 OSC 的「下一部/上一部」按钮（playlist-next/prev）才能正常切换视频。
-    let allInFolder = libraryVideos.map { $0.url }.filter { $0.deletingLastPathComponent() == selected.deletingLastPathComponent() }
-    var ordered = [selected]
-    ordered.append(contentsOf: allInFolder.filter { $0 != selected })
-    player.openURLs(ordered)
+    // 君山影音：只播放用户点击的视频。
+    // 注意：不能用 openURLs(批量)，它内部会 Set 去重+按文件名排序，导致播放了别的视频。
+    player.openURL(selected)
+    // 把同文件夹其它视频追加到播放列表末尾，让「下一部/上一部」可以切换。
+    // 延迟到下一个 runloop，确保当前视频已加载进播放列表后再追加。
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      let folder = selected.deletingLastPathComponent()
+      let others = self.libraryVideos.map { $0.url }.filter {
+        $0 != selected && $0.deletingLastPathComponent() == folder
+      }
+      for url in others {
+        self.player.appendToPlaylist(url.path, silent: true)
+      }
+    }
   }
 }
 
