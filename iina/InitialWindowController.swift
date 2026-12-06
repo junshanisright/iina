@@ -510,7 +510,13 @@ class InitialWindowController: NSWindowController {
 
   private func openLibraryItem(_ rowIndex: Int) {
     guard rowIndex >= 0, rowIndex < libraryVideos.count else { return }
-    player.openURL(libraryVideos[rowIndex].url)
+    let selected = libraryVideos[rowIndex].url
+    // 君山影音：把同文件夹的所有视频一起加载进播放列表，选中的排第一个。
+    // 这样 OSC 的「下一部/上一部」按钮（playlist-next/prev）才能正常切换视频。
+    let allInFolder = libraryVideos.map { $0.url }.filter { $0.deletingLastPathComponent() == selected.deletingLastPathComponent() }
+    var ordered = [selected]
+    ordered.append(contentsOf: allInFolder.filter { $0 != selected })
+    player.openURLs(ordered)
   }
 }
 
