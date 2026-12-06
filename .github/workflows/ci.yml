@@ -29,8 +29,8 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          # 君山影音：清理旧的中文名产物，避免打包时抓到缓存里的旧 app
-          rm -rf Build/Products/Nightly/君山影音.app
+          # 君山影音：彻底清理旧编译缓存（nib 里缓存的中文模块名会导致 AppDelegate 加载失败）
+          rm -rf Build/Products Build/Intermediates.noindex
           xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }} 2>&1 | tee build.log
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
