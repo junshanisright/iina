@@ -447,7 +447,7 @@ struct Preference {
     case top
     case bottom
 
-    static var defaultValue = OSCPosition.floating
+    static var defaultValue = OSCPosition.bottom
 
     init?(key: Key) {
       self.init(rawValue: Preference.integer(for: key))
@@ -1059,7 +1059,8 @@ struct Preference {
     .controlBarAutoHideTimeout: Float(2.5),
     .enableControlBarAutoHide: true,
     .controlBarToolbarButtons: [ToolBarButton.subTrack.rawValue, ToolBarButton.plugins.rawValue, ToolBarButton.pip.rawValue, ToolBarButton.playlist.rawValue, ToolBarButton.settings.rawValue],
-    .oscPosition: OSCPosition.floating.rawValue,
+    // 君山影音：控制条固定在底部，不浮动可拖动
+    .oscPosition: OSCPosition.bottom.rawValue,
     .disablePlaySliderScrolling: false,
     .disableVolumeSliderScrolling: false,
     .leadingSidebarWidth: 360,

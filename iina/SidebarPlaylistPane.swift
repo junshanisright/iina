@@ -852,14 +852,15 @@ class PlaylistTrackCellView: NSTableCellView {
   }
 
   /// 君山影音：异步生成视频封面（QuickLook），带缓存
+  /// 卡顿修复：不调用全表 reloadData，直接给当前 cell 赋值；去掉主线程同步取文件图标
   private func updateThumbnail(item: MPVPlaylistItem) {
     let path = item.filename
     guard !path.isEmpty else { thumbView.image = nil; return }
     if let cached = Self.thumbCache[path] {
-      thumbView.image = cached
+      if thumbView.image !== cached { thumbView.image = cached }
       return
     }
-    thumbView.image = NSWorkspace.shared.icon(forFile: path)
+    // 不在这里同步取图标（NSWorkspace.icon(forFile:) 很慢，是动画卡顿的主因）
     guard !Self.thumbRequested.contains(path) else { return }
     Self.thumbRequested.insert(path)
     let url = URL(fileURLWithPath: path)
@@ -869,8 +870,9 @@ class PlaylistTrackCellView: NSTableCellView {
       guard let image = thumbnail?.nsImage else { return }
       DispatchQueue.main.async {
         Self.thumbCache[path] = image
-        guard let self, let pane = self.pane else { return }
-        pane.tableView.reloadData()
+        // 只更新当前可见的 cell，不再刷新整个表格（避免几十次全表重载导致卡顿）
+        guard let self, self.thumbView.window != nil else { return }
+        self.thumbView.image = image
       }
     }
   }
