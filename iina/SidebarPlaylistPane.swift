@@ -6,6 +6,8 @@
 //  Copyright © 2026 lhc. All rights reserved.
 //
 
+import QuickLookThumbnailing
+
 fileprivate let PrefixMinLength = 7
 fileprivate let FilenameMinLength = 12
 
@@ -20,7 +22,7 @@ fileprivate let ui = UIHelper.shared
 fileprivate extension LayoutValue {
   static let toolbarPaddingVertical = LayoutValue(10, 6)
   static let toolbarPaddingHorizontal = LayoutValue(12, 10)
-  static let tableRowHeight = LayoutValue(30, 26)
+  static let tableRowHeight = LayoutValue(52, 48)
 }
 
 
@@ -782,9 +784,27 @@ class PlaylistTrackCellView: NSTableCellView {
   private var trackNameLabel: NSTextField!
   private var infoLabel: NSTextField!
   private var durationLabel: NSTextField!
+  /// 君山影音：视频封面
+  private var thumbView: NSImageView!
+  /// 君山影音：缩略图缓存（文件名 → 图片）
+  private static var thumbCache: [String: NSImage] = [:]
+  private static var thumbRequested: Set<String> = []
+  private weak var pane: SidebarPlaylistPane?
 
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
+
+    // 君山影音：封面视图
+    self.thumbView = NSImageView()
+    thumbView.translatesAutoresizingMaskIntoConstraints = false
+    thumbView.imageScaling = .scaleProportionallyUpOrDown
+    thumbView.wantsLayer = true
+    thumbView.layer?.cornerRadius = 3
+    thumbView.layer?.masksToBounds = true
+    NSLayoutConstraint.activate([
+      thumbView.widthAnchor.constraint(equalToConstant: 48),
+      thumbView.heightAnchor.constraint(equalToConstant: 30)
+    ])
 
     self.prefixBtn = PlaylistPrefixButton()
     self.trackNameLabel = ui.label("")
@@ -794,6 +814,7 @@ class PlaylistTrackCellView: NSTableCellView {
     self.durationLabel = ui.label("", isSmall: true, isSecondary: true, canCompress: false)
     self.stackView = ui.hStack(
       spacing: 4,
+      thumbView,
       prefixBtn,
       trackNameLabel,
       ui.flexibleSpace(),
@@ -830,6 +851,30 @@ class PlaylistTrackCellView: NSTableCellView {
     }
   }
 
+  /// 君山影音：异步生成视频封面（QuickLook），带缓存
+  private func updateThumbnail(item: MPVPlaylistItem) {
+    let path = item.filename
+    guard !path.isEmpty else { thumbView.image = nil; return }
+    if let cached = Self.thumbCache[path] {
+      thumbView.image = cached
+      return
+    }
+    thumbView.image = NSWorkspace.shared.icon(forFile: path)
+    guard !Self.thumbRequested.contains(path) else { return }
+    Self.thumbRequested.insert(path)
+    let url = URL(fileURLWithPath: path)
+    let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 96, height: 60),
+                                               scale: 2, representationTypes: .lowQualityThumbnail)
+    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] thumbnail, _ in
+      guard let image = thumbnail?.nsImage else { return }
+      DispatchQueue.main.async {
+        Self.thumbCache[path] = image
+        guard let self, let pane = self.pane else { return }
+        pane.tableView.reloadData()
+      }
+    }
+  }
+
   private func setTitle(_ title: String) {
     trackNameLabel.stringValue = title
     trackNameLabel.toolTip = title
@@ -839,9 +884,15 @@ class PlaylistTrackCellView: NSTableCellView {
     super.prepareForReuse()
     setPrefix(nil)
     setAdditionalInfo(nil)
+    thumbView.image = nil
+    pane = nil
   }
 
   func update(pane: SidebarPlaylistPane, player: PlayerCore, item: MPVPlaylistItem, row: Int) {
+    self.pane = pane
+    // 君山影音：设置视频封面
+    updateThumbnail(item: item)
+
     // file name
     let filename = item.filenameForDisplay
     let displayStr: String = NSString(string: filename).deletingPathExtension
