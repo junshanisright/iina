@@ -1116,7 +1116,7 @@ struct Preference {
     .maxThumbnailPreviewCacheSize: 500,
     .enableThumbnailForRemoteFiles: false,
     .thumbnailWidth: 120,
-    .autoSwitchToMusicMode: true,
+    .autoSwitchToMusicMode: false,
     .musicModeShowPlaylist: false,
     .musicModeShowAlbumArt: true,
     .displayTimeAndBatteryInFullScreen: false,
