@@ -19,7 +19,10 @@ INFOPLIST_PREPROCESS = YES
 INFOPLIST_KEY_NSPrincipalClass = NSApplication
 LD_RUNPATH_SEARCH_PATHS = $(inherited) @executable_path/../Frameworks
 LIBRARY_SEARCH_PATHS = $(inherited) $(SRCROOT)/deps/lib
-PRODUCT_BUNDLE_IDENTIFIER = com.colliderli.$(TARGET_NAME)
+// 君山影音：独立 bundle ID，避免与官方 IINA 冲突导致 Launchpad 里"消失"
+PRODUCT_BUNDLE_IDENTIFIER = com.junshan.player
+// Launchpad / 菜单栏显示的名字（CFBundleName 默认跟随 PRODUCT_NAME=IINA，这里覆盖为中文）
+INFOPLIST_KEY_CFBundleName = 君山影音
 // 君山影音：内部产品名必须保持 IINA（改成中文会导致 nib 里 AppDelegate 类名被截断、窗口起不来）；
 // 显示名用 CFBundleDisplayName 控制，Finder / Dock 里仍显示「君山影音」
 PRODUCT_NAME = IINA
