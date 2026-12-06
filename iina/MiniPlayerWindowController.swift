@@ -271,12 +271,15 @@ class MiniPlayerWindowController: PlayerWindowController, NSPopoverDelegate {
     toggleAlbumArtButton.spacing(.leading(16), to: togglePlaylistButton)
 
     // playlist wrapper view
+    // 君山影音：改成不透明实底，列表不再透出后面的视频画面（视觉上"在视频外面"而非盖在视频里）
 
     self.playlistWrapperView = NSVisualEffectView()
     playlistWrapperView.translatesAutoresizingMaskIntoConstraints = false
-    playlistWrapperView.blendingMode = .behindWindow
-    playlistWrapperView.material = .underWindowBackground
-    playlistWrapperView.state = .active
+    playlistWrapperView.blendingMode = .withinWindow
+    playlistWrapperView.material = .windowBackground
+    playlistWrapperView.state = .inactive
+    playlistWrapperView.wantsLayer = true
+    playlistWrapperView.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
     cv.addSubview(playlistWrapperView)
     playlistWrapperView.size(width: 300)
     playlistWrapperView.heightAnchor.constraint(greaterThanOrEqualToConstant: 200).isActive = true
