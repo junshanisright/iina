@@ -334,10 +334,17 @@ class SidebarViewController: NSViewController {
     tabButtonsSegmentControl.isHidden = allTabs.count <= 1
     if isLeading {
       closeSidebarBtn.image = .sf("chevron.backward")
-      tabButtonsLeadingConstraint.constant = isInFullScreen ? 10 : 96
-      tabButtonsTrailingConstraint.constant = 10
-      tabButtonsStackView.distribution = .equalSpacing
-      if allTabs.count > 1 { tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl) }
+      // 君山影音：单 tab 时只有收起按钮，左右对称约束使其居中
+      if allTabs.count <= 1 {
+        tabButtonsLeadingConstraint.constant = 10
+        tabButtonsTrailingConstraint.constant = 10
+        tabButtonsStackView.distribution = .equalCentering
+      } else {
+        tabButtonsLeadingConstraint.constant = isInFullScreen ? 10 : 96
+        tabButtonsTrailingConstraint.constant = 10
+        tabButtonsStackView.distribution = .equalSpacing
+        tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl)
+      }
       tabButtonsStackView.addArrangedSubview(closeSidebarBtn)
     } else {
       closeSidebarBtn.image = .sf("chevron.forward")
