@@ -330,12 +330,14 @@ class SidebarViewController: NSViewController {
       $0.removeFromSuperview()
     }
     let isInFullScreen = player.mainWindow.fsState.isFullscreen
+    // 君山影音：只有一个 tab 时隐藏切换器（比如播放列表去掉了空的章节 tab）
+    tabButtonsSegmentControl.isHidden = allTabs.count <= 1
     if isLeading {
       closeSidebarBtn.image = .sf("chevron.backward")
       tabButtonsLeadingConstraint.constant = isInFullScreen ? 10 : 96
       tabButtonsTrailingConstraint.constant = 10
       tabButtonsStackView.distribution = .equalSpacing
-      tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl)
+      if allTabs.count > 1 { tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl) }
       tabButtonsStackView.addArrangedSubview(closeSidebarBtn)
     } else {
       closeSidebarBtn.image = .sf("chevron.forward")
@@ -343,7 +345,7 @@ class SidebarViewController: NSViewController {
       tabButtonsTrailingConstraint.constant = 10
       tabButtonsStackView.distribution = .equalSpacing
       tabButtonsStackView.addArrangedSubview(closeSidebarBtn)
-      tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl)
+      if allTabs.count > 1 { tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl) }
     }
   }
 

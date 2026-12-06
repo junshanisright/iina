@@ -25,7 +25,8 @@ class PlaylistViewController: SidebarViewController {
   }
 
   override var allTabs: [SidebarViewController.TabType] {
-    [.playlist, .chapters]
+    // 君山影音：只保留播放列表，去掉空的章节 tab
+    [.playlist]
   }
   override var defaultTab: SidebarViewController.TabType {
     .playlist
