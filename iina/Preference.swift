@@ -1077,7 +1077,7 @@ struct Preference {
     .osdAutoHideTimeout: Float(1),
     .osdTextSize: Float(20),
     .softVolume: 100,
-    .arrowButtonAction: ArrowButtonAction.speed.rawValue,
+    .arrowButtonAction: ArrowButtonAction.playlist.rawValue,
     .pauseWhenOpen: false,
     .fullScreenWhenOpen: false,
     .useLegacyFullScreen: false,
