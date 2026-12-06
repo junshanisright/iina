@@ -580,6 +580,7 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
         sizeLabel.translatesAutoresizingMaskIntoConstraints = false
         sizeLabel.textColor = .secondaryLabelColor
         sizeLabel.font = .monospacedDigitSystemFont(ofSize: 10, weight: .regular)
+        sizeLabel.tag = 901
         let dateLabel = NSTextField(labelWithString: "")
         dateLabel.translatesAutoresizingMaskIntoConstraints = false
         dateLabel.textColor = .secondaryLabelColor
@@ -594,6 +595,12 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
         icon.center(.y)
         label.spacing(.leading(6), to: icon)
         label.center(.y)
+        // 君山影音：标题右侧止于大小标签左侧，超长自动截断，不再盖住后面的信息
+        label.trailingAnchor.constraint(lessThanOrEqualTo: sizeLabel.leadingAnchor, constant: -12).isActive = true
+        label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        sizeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        dateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
         dateLabel.padding(.trailing(10))
         dateLabel.center(.y)
         sizeLabel.spacing(.trailing(12), to: dateLabel)
