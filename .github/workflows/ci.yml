@@ -31,7 +31,8 @@ jobs:
           set -o pipefail
           # 君山影音：彻底清理旧编译缓存（nib 里缓存的中文模块名会导致 AppDelegate 加载失败）
           rm -rf Build/Products Build/Intermediates.noindex
-          xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly ${{ matrix.deployment_target }} 2>&1 | tee build.log
+          echo "=== 强制 PRODUCT_NAME=IINA 验证 ==="
+          xcodebuild -project iina.xcodeproj ONLY_ACTIVE_ARCH=NO -scheme iina -derivedDataPath . -configuration Nightly PRODUCT_NAME=IINA INFOPLIST_KEY_CFBundleDisplayName=君山影音 ${{ matrix.deployment_target }} 2>&1 | tee build.log
         env:
           DEVELOPER_DIR: /Applications/Xcode_${{ matrix.xcode }}.app/Contents/Developer
 
@@ -60,6 +61,13 @@ jobs:
           APP=Build/Products/Nightly/IINA.app
           if [ ! -d "$APP" ]; then echo "ERROR: $APP 不存在"; ls -d Build/Products/Nightly/*.app; exit 1; fi
           echo "打包应用: $APP"
+          # 君山影音：硬性校验 —— 可执行文件必须是 IINA，否则 nib 类名会错乱导致无窗口
+          EXE=$(plutil -extract CFBundleExecutable raw "$APP/Contents/Info.plist")
+          echo "可执行文件: $EXE"
+          if [ "$EXE" != "IINA" ]; then echo "FATAL: 可执行文件应为 IINA，实际为 $EXE"; exit 1; fi
+          DELEGATE=$(strings "$APP/Contents/Resources/Base.lproj/MainMenu.nib" | grep -o '_TtC[0-9]*IINA11AppDelegate' | head -1)
+          echo "nib 类: $DELEGATE"
+          if [ -z "$DELEGATE" ]; then echo "FATAL: nib 里缺少正确的 AppDelegate 类名"; exit 1; fi
           # 君山影音：ad-hoc 重签名，确保用户下载后能直接打开（无开发者证书时必需）
           codesign --force --deep --sign - "$APP" || true
           ditto "$APP" "$dmg_dir/$(basename "$APP")"
