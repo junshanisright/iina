@@ -1168,7 +1168,8 @@ struct Preference {
     .replayGainFallback: 0,
     .gaplessAudio: GaplessAudioOption.weak.rawValue,
 
-    .subAutoLoadIINA: IINAAutoLoadAction.iina.rawValue,
+    // 君山影音：字幕严格按文件名匹配（字幕名须包含视频全名），避免系列模糊匹配导致字幕串台
+    .subAutoLoadIINA: IINAAutoLoadAction.mpvFuzzy.rawValue,
     .subAutoLoadPriorityString: "",
     .subAutoLoadSearchPath: "./*",
     .ignoreAssStyles: false,
