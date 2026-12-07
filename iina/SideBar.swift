@@ -334,11 +334,15 @@ class SidebarViewController: NSViewController {
     tabButtonsSegmentControl.isHidden = allTabs.count <= 1
     if isLeading {
       closeSidebarBtn.image = .sf("chevron.backward")
-      // 君山影音：单 tab 时只有收起按钮，左右对称约束使其居中
+      // 君山影音：单 tab 时用弹性占位把收起按钮推到右边
       if allTabs.count <= 1 {
         tabButtonsLeadingConstraint.constant = 10
         tabButtonsTrailingConstraint.constant = 10
-        tabButtonsStackView.distribution = .equalCentering
+        tabButtonsStackView.distribution = .fill
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        tabButtonsStackView.addArrangedSubview(spacer)
       } else {
         tabButtonsLeadingConstraint.constant = isInFullScreen ? 10 : 96
         tabButtonsTrailingConstraint.constant = 10
@@ -350,9 +354,18 @@ class SidebarViewController: NSViewController {
       closeSidebarBtn.image = .sf("chevron.forward")
       tabButtonsLeadingConstraint.constant = 10
       tabButtonsTrailingConstraint.constant = 10
-      tabButtonsStackView.distribution = .equalSpacing
+      if allTabs.count <= 1 {
+        // 君山影音：单 tab 时用弹性占位把收起按钮推到右边
+        tabButtonsStackView.distribution = .fill
+        let spacer = NSView()
+        spacer.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        spacer.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        tabButtonsStackView.addArrangedSubview(spacer)
+      } else {
+        tabButtonsStackView.distribution = .equalSpacing
+        tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl)
+      }
       tabButtonsStackView.addArrangedSubview(closeSidebarBtn)
-      if allTabs.count > 1 { tabButtonsStackView.addArrangedSubview(tabButtonsSegmentControl) }
     }
   }
 
