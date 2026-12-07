@@ -2256,6 +2256,16 @@ class PlayerCore: NSObject {
         AppDelegate.shared.noteNewRecentDocumentURL(url)
       }
     }
+    // 君山影音：切换视频（playlist-next/prev）时重新加载该视频匹配的字幕。
+    // IINA 原本只在打开文件时加载字幕，用播放列表切换时不触发，导致字幕不显示或串台。
+    // loadExternalSubFile 内部有去重保护，已加载的字幕不会重复添加。
+    if let currentPath = info.currentURL?.path,
+       let matchedSubs = info.getMatchedSubs(currentPath) {
+      for sub in matchedSubs {
+        loadExternalSubFile(sub, suppressError: true)
+      }
+    }
+
     postNotification(.iinaFileLoaded)
     events.emit(.fileLoaded, data: info.currentURL?.absoluteString ?? "")
 

@@ -1168,8 +1168,7 @@ struct Preference {
     .replayGainFallback: 0,
     .gaplessAudio: GaplessAudioOption.weak.rawValue,
 
-    // 君山影音：关闭自动加载同目录外挂字幕，避免切视频时字幕串台（每个视频只显示自己的内嵌/手动字幕）
-    .subAutoLoadIINA: IINAAutoLoadAction.disabled.rawValue,
+    .subAutoLoadIINA: IINAAutoLoadAction.iina.rawValue,
     .subAutoLoadPriorityString: "",
     .subAutoLoadSearchPath: "./*",
     .ignoreAssStyles: false,
