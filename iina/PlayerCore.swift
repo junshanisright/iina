@@ -2259,6 +2259,17 @@ class PlayerCore: NSObject {
     // 君山影音：切换视频（playlist-next/prev）时重新加载该视频匹配的字幕。
     // IINA 原本只在打开文件时加载字幕，用播放列表切换时不触发，导致字幕不显示或串台。
     // loadExternalSubFile 内部有去重保护，已加载的字幕不会重复添加。
+    // 君山影音：切换视频（playlist-next/prev）时手动恢复该视频上次的播放进度。
+    // mpv 的 resume-playback 对 playlist 切换不生效，导致切视频总是从头开始。
+    if Preference.bool(for: .resumeLastPosition),
+       let currentURL = info.currentURL,
+       let progress = Utility.playbackProgressFromWatchLater(
+         Utility.mpvWatchLaterMd5(currentURL, ignorePathInWatchLaterConfig)
+       ),
+       progress.second > 1 {
+      seek(absoluteSecond: progress.second)
+    }
+
     if let currentPath = info.currentURL?.path,
        let matchedSubs = info.getMatchedSubs(currentPath) {
       for sub in matchedSubs {
