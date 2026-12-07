@@ -230,6 +230,9 @@ class PlayerWindowController: NSWindowController, NSWindowDelegate {
     playSlider.maxValue = 100
     playSlider.target = self
     playSlider.action = #selector(playSliderChanges)
+    // 君山影音：拖动进度条时不再持续 seek（4K 每次 seek 都要重新解码关键帧，非常卡）。
+    // 设为 false 后拖动只更新滑块位置，松开鼠标才真正 seek 一次，4K 拖动明显流畅。
+    playSlider.isContinuous = false
 
     self.leftLabel = DurationDisplayTextField(labelWithString: "-:--:--")
     self.rightLabel = DurationDisplayTextField(labelWithString: "-:--:--")
