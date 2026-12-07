@@ -8,6 +8,7 @@
 
 import Cocoa
 import QuickLookThumbnailing
+import AVFoundation
 
 fileprivate let ui = UIHelper(scope: "initial")
 
@@ -541,23 +542,53 @@ extension InitialWindowController: NSTableViewDelegate, NSTableViewDataSource {
     return recentDocuments.count
   }
 
-  /// 君山影音：异步生成视频封面缩略图（Quick Look，不依赖播放）
+  /// 君山影音：异步生成视频封面缩略图。
+  /// 优先用 AVAssetImageGenerator 直接从视频抓帧（对 4K/大文件可靠），失败再退回 QuickLook。
   private func requestLibraryThumbnail(for url: URL, row: Int) {
     guard !libraryThumbnailRequested.contains(url) else { return }
     libraryThumbnailRequested.insert(url)
-    let size = CGSize(width: 96, height: 60)
-    let request = QLThumbnailGenerator.Request(fileAt: url, size: size, scale: 2,
-                                               representationTypes: .lowQualityThumbnail)
-    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { [weak self] thumbnail, _ in
-      guard let self, let image = thumbnail?.nsImage else { return }
+
+    let finish: (NSImage) -> Void = { [weak self] image in
       DispatchQueue.main.async {
+        guard let self else { return }
         self.libraryThumbnails[url] = image
-        // 只刷新仍显示该视频的行
         if let rowIndex = self.libraryVideos.firstIndex(where: { $0.url == url }) {
           self.libraryTableView.reloadData(forRowIndexes: IndexSet(integer: rowIndex),
                                            columnIndexes: IndexSet(integer: 0))
         }
       }
+    }
+
+    // 方案1：AVFoundation 直接抓帧（不依赖 QuickLook 插件，4K mp4 也能出封面）
+    let asset = AVAsset(url: url)
+    let generator = AVAssetImageGenerator(asset: asset)
+    generator.appliesPreferredTrackTransform = true
+    generator.maximumSize = CGSize(width: 192, height: 120)
+    generator.requestedTimeToleranceBefore = .zero
+    generator.requestedTimeToleranceAfter = .zero
+    // 取视频时长的 10% 处作为封面（避开片头黑屏）
+    let duration = asset.duration
+    let coverTime = CMTime(
+      seconds: max(1.0, duration.seconds * 0.1),
+      preferredTimescale: duration.timescale
+    )
+    generator.generateCGImagesAsynchronously(forTimes: [NSValue(time: coverTime)]) { [weak self] _, cgImage, _, result, _ in
+      guard result == .succeeded, let cgImage else {
+        // 方案1失败 → 退回 QuickLook
+        self?.requestQuickLookThumbnail(for: url, finish: finish)
+        return
+      }
+      finish(NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height)))
+    }
+  }
+
+  /// QuickLook 备用方案
+  private func requestQuickLookThumbnail(for url: URL, finish: @escaping (NSImage) -> Void) {
+    let request = QLThumbnailGenerator.Request(fileAt: url, size: CGSize(width: 96, height: 60),
+                                               scale: 2, representationTypes: .lowQualityThumbnail)
+    QLThumbnailGenerator.shared.generateBestRepresentation(for: request) { thumbnail, _ in
+      guard let image = thumbnail?.nsImage else { return }
+      finish(image)
     }
   }
 
