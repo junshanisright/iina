@@ -10,6 +10,6 @@ jobs:
   typos:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
-      - uses: crate-ci/typos@main
+      - uses: crate-ci/typos@60a2afeaf487a76eaa8b72f1dae230838b6cd720 # main
