@@ -230,9 +230,8 @@ class PlayerWindowController: NSWindowController, NSWindowDelegate {
     playSlider.maxValue = 100
     playSlider.target = self
     playSlider.action = #selector(playSliderChanges)
-    // 君山影音：拖动进度条时不再持续 seek（4K 每次 seek 都要重新解码关键帧，非常卡）。
-    // 设为 false 后拖动只更新滑块位置，松开鼠标才真正 seek 一次，4K 拖动明显流畅。
-    playSlider.isContinuous = false
+    // 君山影音：保持 isContinuous=true，这样单击进度条能立即跳转。
+    // 4K 卡顿用「拖动时快速 seek（跳关键帧）」解决，见 playSliderChanges。
 
     self.leftLabel = DurationDisplayTextField(labelWithString: "-:--:--")
     self.rightLabel = DurationDisplayTextField(labelWithString: "-:--:--")
@@ -714,7 +713,11 @@ class PlayerWindowController: NSWindowController, NSWindowDelegate {
   @IBAction func playSliderChanges(_ sender: NSSlider) {
     guard player.info.state.active else { return }
     let percentage = 100 * sender.doubleValue / sender.maxValue
-    player.seek(percent: percentage, forceExact: !followGlobalSeekTypeWhenAdjustSlider)
+    // 君山影音：拖动中用非精确 seek（跳关键帧，快），避免 4K 每次精确解码卡顿；
+    // 单击进度条（非拖动）时仍按用户偏好精确跳转，保证点击定位准确。
+    let isDragging = NSApp.currentEvent?.type == .leftMouseDragged
+    let exact = isDragging ? false : !followGlobalSeekTypeWhenAdjustSlider
+    player.seek(percent: percentage, forceExact: exact)
   }
 
   internal func handleIINACommand(_ cmd: IINACommand) {
