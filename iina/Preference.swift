@@ -1138,7 +1138,8 @@ struct Preference {
     .sidebarPluginsDisplayAtLeading: true,
 
     .videoThreads: 0,
-    .hardwareDecoder: HardwareDecoderOption.auto.rawValue,
+    // 君山影音：Apple Silicon 上 auto-copy 走 GPU 内零拷贝，4K 播放功耗更低
+    .hardwareDecoder: HardwareDecoderOption.autoCopy.rawValue,
     .forceDedicatedGPU: false,
     .loadIccProfile: true,
     .enableHdrSupport: true,
