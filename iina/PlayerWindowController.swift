@@ -713,11 +713,9 @@ class PlayerWindowController: NSWindowController, NSWindowDelegate {
   @IBAction func playSliderChanges(_ sender: NSSlider) {
     guard player.info.state.active else { return }
     let percentage = 100 * sender.doubleValue / sender.maxValue
-    // 君山影音：拖动中用非精确 seek（跳关键帧，快），避免 4K 每次精确解码卡顿；
-    // 单击进度条（非拖动）时仍按用户偏好精确跳转，保证点击定位准确。
-    let isDragging = NSApp.currentEvent?.type == .leftMouseDragged
-    let exact = isDragging ? false : !followGlobalSeekTypeWhenAdjustSlider
-    player.seek(percent: percentage, forceExact: exact)
+    // 君山影音：进度条交互（点击+拖动）统一用快速 seek（跳关键帧）。
+    // 4K 精确 seek 需逐帧解码，点击和拖动都会明显卡顿；快速 seek 几乎瞬时。
+    player.seek(percent: percentage, forceExact: false)
   }
 
   internal func handleIINACommand(_ cmd: IINACommand) {

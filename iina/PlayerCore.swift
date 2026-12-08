@@ -1032,7 +1032,9 @@ class PlayerCore: NSObject {
   }
 
   func seek(absoluteSecond: Double) {
-    mpv.command(.seek, args: ["\(absoluteSecond)", "absolute+exact"])
+    // 君山影音：改用快速 seek（absolute），精确 seek（absolute+exact）在 4K 上要逐帧解码，
+    // 导致点进视频/切换视频时卡顿。跳到关键帧足够接近，且几乎瞬时。
+    mpv.command(.seek, args: ["\(absoluteSecond)", "absolute"])
   }
 
   func frameStep(backwards: Bool) {
