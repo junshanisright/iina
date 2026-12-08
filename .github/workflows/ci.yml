@@ -15,9 +15,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - xcode: "27"
+          - xcode: "26.3"
             deployment_target: ""
-    runs-on:  xcode-27
+    runs-on:  macos-15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
